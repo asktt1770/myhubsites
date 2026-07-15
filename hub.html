@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hub</title>
+  <script>
+    /* ============================================================
+       ハブ（コンテナ）とアプリはこの2つの配列で管理する。
+       ・ハブを増やす      → HUBS に1行足して hub.html?hub=<key> をピン留め
+       ・アプリを増減する  → APPS に1行足す/消す（両ハブ共通・並びは Vimium 用に固定）
+       テーマ色・タブアイコン(J/P等)・カードはすべてここから生成される。
+       アイコンは外部から取得（既定は Google faviconV2、弱点だけ別ソース）。
+       内部URL等の社内ホスト名は公開リポジトリに入れないこと。
+       ============================================================ */
+    (function () {
+      // --- ハブ定義：accent 2色（ダーク/ライト）から見た目一式が決まる ---
+      const HUBS = {
+        job: {
+          title: "job", letter: "J", label: "job hub",
+          accentDark: "#4ade80", accentLight: "#16a34a", favText: "#141a17",
+          footer: "このタブは job hubサイトです。常時ピン留めしておく。<br>リンクは <kbd>クリック</kbd> で新しいタブに開く。開いた先が紫（Personal）か毎回確認する。"
+        },
+        pvt: {
+          title: "pvt", letter: "P", label: "pvt hub",
+          accentDark: "#a78bfa", accentLight: "#7c3aed", favText: "#16141d",
+          footer: "このタブは Personal hubサイトです。コンテナのまま常時ピン留めしておく。<br>リンクは <kbd>クリック</kbd> で新しいタブに開く。開いた先が紫（Personal）か毎回確認する。"
+        },
+      };
+
+      // --- アイコンURLの作り方 ---
+      const fv2 = (u) => "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=" + encodeURIComponent(u) + "&size=64";
+      const gs = (s) => "https://www.gstatic.com/images/branding/product/2x/" + s + "_2020q4_48dp.png";
+      const si = (s) => "https://cdn.simpleicons.org/" + s;
+      const s2 = (h) => "https://www.google.com/s2/favicons?domain=" + h + "&sz=64";
+      const host = (u) => {try {return new URL(u).hostname;} catch (e) {return "";} };
+
+      // --- アプリ定義（両ハブ共通・同一順） ---
+      //   icon: 直接の画像URL（gstatic/simple-icons）を優先
+      //   fav : faviconV2 に渡す“正式URL”（カードのリンク先とは別のとき）
+      //   どちらも無ければ faviconV2(url)
+      const APPS = [
+        // AI / 検索
+        {name: "Gemini", url: "https://gemini.google.com/app"},
+        {name: "ChatGPT", url: "https://chatgpt.com/"},
+        {name: "Claude", url: "https://claude.ai/"},
+        {name: "Perplexity", url: "https://www.perplexity.ai/"},
+        {name: "NotebookLM", url: "https://notebooklm.google.com/", fav: "https://notebooklm.google/"},
+        {name: "AI Studio", url: "https://aistudio.google.com/"},
+        {name: "Colab", url: "https://colab.research.google.com/", icon: si("googlecolab")},
+        // Google Workspace（gstatic 公式ロゴ：高精細＆パス衝突回避）
+        {name: "Gmail", url: "https://mail.google.com/mail/u/0/", icon: gs("gmail")},
+        {name: "Calendar", url: "https://calendar.google.com/", icon: gs("calendar")},
+        {name: "Drive", url: "https://drive.google.com/", icon: gs("drive")},
+        {name: "Docs", url: "https://docs.google.com/document/", icon: gs("docs")},
+        {name: "Sheets", url: "https://docs.google.com/spreadsheets/", icon: gs("sheets")},
+        {name: "Slides", url: "https://docs.google.com/presentation/", icon: gs("slides")},
+        {name: "Forms", url: "https://docs.google.com/forms/", icon: gs("forms")},
+        {name: "Vids", url: "https://docs.google.com/videos/"},
+        {name: "Keep", url: "https://keep.google.com/", icon: gs("keep")},
+        {name: "Meet", url: "https://meet.google.com/", icon: gs("meet")},
+        {name: "Chat", url: "https://chat.google.com/", icon: gs("chat")},
+        {name: "Contacts", url: "https://contacts.google.com/"},
+        // Google その他
+        {name: "Photos", url: "https://photos.google.com/"},
+        {name: "Maps", url: "https://www.google.com/maps/", fav: "https://maps.google.com/"},
+        {name: "Translate", url: "https://translate.google.com/"},
+        {name: "Sites", url: "https://sites.google.com/", icon: gs("sites")},
+        {name: "Admin", url: "https://admin.google.com/", icon: gs("admin")},
+        {name: "Ads", url: "https://ads.google.com/", icon: si("googleads")},
+        {name: "Analytics", url: "https://analytics.google.com/"},
+        {name: "Search Console", url: "https://search.google.com/search-console", fav: "https://search.google.com/search-console/about"},
+        // 開発 / 仕事
+        {name: "GitHub", url: "https://github.com/"},
+        {name: "Notion", url: "https://www.notion.so/"},
+        {name: "Slack", url: "https://app.slack.com/"},
+        {name: "Zoom", url: "https://zoom.us/"},
+        {name: "Figma", url: "https://www.figma.com/"},
+        {name: "Discord", url: "https://discord.com/app"},
+        {name: "Canva", url: "https://www.canva.com/"},
+        {name: "DeepL", url: "https://www.deepl.com/translator"},
+        // 個人 / エンタメ
+        {name: "X", url: "https://x.com/home"},
+        {name: "YouTube", url: "https://www.youtube.com/"},
+        {name: "Amazon", url: "https://www.amazon.co.jp/"},
+        {name: "Spotify", url: "https://open.spotify.com/"},
+        {name: "Netflix", url: "https://www.netflix.com/"},
+        {name: "Mercari", url: "https://jp.mercari.com/"},
+        {name: "楽天", url: "https://www.rakuten.co.jp/"},
+      ];
+
+      const primarySrc = (a) => a.icon || fv2(a.fav || a.url);
+      const fallbackSrc = (a) => a.icon ? fv2(a.url) : s2(host(a.url));
+
+      // タブのファビコン（角丸バッジ＋頭文字）を差し込む
+      function setFavicon(fill, text, letter) {
+        const svg =
+          "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>" +
+          "<rect width='32' height='32' rx='7' fill='" + fill + "'/>" +
+          "<text x='16' y='23' font-family='sans-serif' font-size='21' font-weight='700' " +
+          "text-anchor='middle' fill='" + text + "'>" + letter + "</text></svg>";
+        const link = document.createElement("link");
+        link.rel = "icon";
+        link.href = "data:image/svg+xml," + encodeURIComponent(svg);
+        document.head.appendChild(link);
+      }
+
+      /**
+       * 1つのアプリ定義から1枚のカード <a> を組み立てる。
+       * @param {{name:string,url:string,icon?:string,fav?:string}} a アプリ定義
+       * @returns {HTMLAnchorElement}
+       */
+      function card(a) {
+        const link = document.createElement("a");
+        link.className = "card";
+        link.href = a.url;
+        link.target = "_blank"; // ハブ自身を潰さない
+        link.title = a.name;
+
+        const ico = document.createElement("span");
+        ico.className = "ico";
+        ico.setAttribute("aria-hidden", "true");
+
+        const img = document.createElement("img");
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.src = primarySrc(a);
+        // 取得失敗時は別サービスへ1回だけフォールバック
+        img.onerror = () => {img.onerror = null; img.src = fallbackSrc(a);};
+        ico.appendChild(img);
+
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = a.name;
+
+        link.append(ico, name);
+        return link;
+      }
+
+      /**
+       * ?hub= が未指定/不明なときのハブ選択画面。既定ハブに“化けない”ことで
+       * URL の打ち間違いを取り違え事故にせず、その場で気づけるようにする。
+       * @param {?string} badKey URL で指定されていた不正なキー（無指定なら null）
+       */
+      function renderPicker(badKey) {
+        document.getElementById("label").textContent =
+          badKey ? ("unknown hub: " + badKey) : "select a hub";
+        document.getElementById("foot").textContent =
+          "URL の末尾に ?hub=" + Object.keys(HUBS).join(" / ?hub=") + " を付けて開いてください。";
+        const grid = document.getElementById("grid");
+        Object.keys(HUBS).forEach((k) => {
+          const h = HUBS[k];
+          const link = document.createElement("a");
+          link.className = "card";
+          link.href = "?hub=" + k;
+          const ico = document.createElement("span");
+          ico.className = "ico";
+          // 各ハブの色をプレビュー（取り違え防止）
+          ico.style.background = h.accentDark;
+          ico.style.borderColor = h.accentDark;
+          ico.style.color = h.favText;
+          ico.style.font = "700 18px sans-serif";
+          ico.textContent = h.letter;
+          const name = document.createElement("span");
+          name.className = "name";
+          name.textContent = h.label;
+          name.style.color = h.accentDark;
+          link.append(ico, name);
+          grid.appendChild(link);
+        });
+      }
+
+      // --- どのハブか決定：?hub= が正しくなければ既定に化けさせず選択画面を出す ---
+      const key = new URLSearchParams(location.search).get("hub");
+      const hub = key && Object.prototype.hasOwnProperty.call(HUBS, key) ? HUBS[key] : null;
+      const root = document.documentElement;
+
+      if (!hub) {
+        // ニュートラルなグレーにして「本物のハブに見えない」ようにする
+        root.style.setProperty("--accent-dark", "#8b95a7");
+        root.style.setProperty("--accent-light", "#616b7a");
+        document.title = key ? ("hub? (" + key + ")") : "hub?";
+        setFavicon("#8b95a7", "#ffffff", "?");
+        document.addEventListener("DOMContentLoaded", () => renderPicker(key));
+        return;
+      }
+
+      // テーマ色は最初のペイント前に当てる（チラつき防止）
+      root.style.setProperty("--accent-dark", hub.accentDark);
+      root.style.setProperty("--accent-light", hub.accentLight);
+      document.title = hub.title;
+      setFavicon(hub.accentDark, hub.favText, hub.letter);
+
+      // DOM が揃ったら見出し・フッター・グリッドを流し込む
+      document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("label").innerHTML = hub.label;
+        document.getElementById("foot").innerHTML = hub.footer;
+        const grid = document.getElementById("grid");
+        const frag = document.createDocumentFragment();
+        APPS.forEach((a) => frag.appendChild(card(a)));
+        grid.appendChild(frag);
+      });
+    })();
+  </script>
+  <style>
+    /* 色はアクセント2色（--accent-dark / --accent-light は JS が設定）から
+     color-mix で一式導出する。ハブが増えても CSS は変更不要。 */
+    :root {
+      --accent: var(--accent-dark, #4ade80);
+      color-scheme: dark;
+      --bg: color-mix(in srgb, var(--accent) 7%, #12151a);
+      --panel: color-mix(in srgb, var(--accent) 9%, #1a1e25);
+      --line: color-mix(in srgb, var(--accent) 13%, #2a2f38);
+      --ink: color-mix(in srgb, var(--accent) 8%, #e9edf3);
+      --muted: color-mix(in srgb, var(--accent) 16%, #828d9b);
+      --radius: 14px;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --accent: var(--accent-light, #16a34a);
+        color-scheme: light;
+        --bg: color-mix(in srgb, var(--accent) 6%, #f4f6f8);
+        --panel: #ffffff;
+        --line: color-mix(in srgb, var(--accent) 16%, #e0e4e9);
+        --ink: color-mix(in srgb, var(--accent) 12%, #1a1f26);
+        --muted: color-mix(in srgb, var(--accent) 22%, #5c6670);
+      }
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(1200px 600px at 80% -10%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+        var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, -apple-system, "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 5vh 24px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1120px
+    }
+
+    header {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      margin: 0 0 22px 4px
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+      translate: 0 -2px
+    }
+
+    h1 {
+      font-size: 15px;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: color-mix(in srgb, var(--accent) 50%, var(--muted));
+      margin: 0
+    }
+
+    /* PC 専用：横は最大9列のコンパクトタイル。縦は最大6行（=54枠）に収まる想定。 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 10px
+    }
+
+    a.card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      padding: 14px 8px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      text-decoration: none;
+      transition: border-color .15s, transform .15s, background .15s;
+    }
+
+    a.card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      background: color-mix(in srgb, var(--accent) 6%, var(--panel))
+    }
+
+    a.card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px
+    }
+
+    .ico {
+      width: 40px;
+      height: 40px;
+      flex: none;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      border: 1px solid var(--line);
+      overflow: hidden
+    }
+
+    .ico img {
+      width: 26px;
+      height: 26px;
+      display: block;
+      object-fit: contain
+    }
+
+    .name {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.25;
+      text-align: center;
+      color: var(--accent);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden
+    }
+
+    footer {
+      margin: 24px 4px 0;
+      color: color-mix(in srgb, var(--accent) 45%, var(--muted));
+      font-size: 12px;
+      line-height: 1.6
+    }
+
+    kbd {
+      background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 11px
+    }
+
+    noscript {
+      color: var(--muted)
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <span class="dot"></span>
+      <h1 id="label">hub</h1>
+    </header>
+    <noscript>このページはJavaScriptでカードを生成します。JavaScriptを有効にしてください。</noscript>
+    <div class="grid" id="grid"></div>
+    <footer id="foot"></footer>
+  </div>
+</body>
+
+</html>
