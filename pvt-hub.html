@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pvt</title>
+<style>
+  /* ---- 見た目の調整はこのブロックだけ触ればOK ---- */
+  :root{
+    --bg:#16141d;         /* 背景（Personal コンテナの色に寄せると識別しやすい） */
+    --panel:#211c2b;
+    --line:#332c40;
+    --ink:#ece8f5;
+    --muted:#8a7f9b;
+    --accent:#a78bfa;     /* pvt を示すアクセント色（紫） */
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:ui-sans-serif,-apple-system,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    display:grid;
+    place-items:center;
+    padding:6vh 20px;
+  }
+  .wrap{width:100%;max-width:680px}
+  header{display:flex;align-items:baseline;gap:14px;margin:0 0 26px 4px}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--accent);
+       box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);translate:0 -2px}
+  h1{font-size:15px;letter-spacing:.28em;text-transform:uppercase;
+     font-weight:600;color:var(--muted);margin:0}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  a.card{
+    display:flex;align-items:center;gap:14px;
+    padding:18px 18px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    color:var(--ink);text-decoration:none;
+    transition:border-color .15s, transform .15s, background .15s;
+  }
+  a.card:hover{border-color:var(--accent);transform:translateY(-2px);
+    background:color-mix(in srgb, var(--accent) 6%, var(--panel))}
+  a.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .ico{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;
+       background:#100d17;color:var(--accent)}
+  .ico svg{width:18px;height:18px;display:block}
+  .name{font-size:15px;font-weight:600;line-height:1.2}
+  .sub{font-size:12px;color:var(--muted);margin-top:3px}
+  footer{margin:22px 4px 0;color:var(--muted);font-size:12px;line-height:1.6}
+  kbd{background:#100d17;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11px}
+
+  /* OS がライトのときだけ上書き。アクセント(紫)は白背景向けに濃くする。
+     グラデ/ホバー/ドット影/アイコン色は --accent 由来なので自動追従する。 */
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#f6f4fa; --panel:#ffffff; --line:#e6e0f0;
+      --ink:#1e1a26; --muted:#665c78;
+      --accent:#7c3aed;
+    }
+    .ico,kbd{background:#f0ebfa}
+  }
+
+  @media(max-width:520px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="dot"></span>
+      <h1>pvt&nbsp;hub</h1>
+    </header>
+
+    <!-- ============================================================
+         リンクを足す/消すのはここ。<a> を複製して href と名前・アイコンを変えるだけ。
+         target="_blank" は必須（ハブ自身を潰さないため）。
+         rel="noopener" は付けていません（コンテナ継承を切らないため）。
+         アイコンは simple-icons のインライン SVG（fill="currentColor" で
+         .ico の color:var(--accent) に追従。外部通信なし）。
+         ============================================================ -->
+    <div class="grid">
+      <a class="card" href="https://gemini.google.com/app" target="_blank">
+        <span class="ico" aria-hidden="true"><svg role="img" viewBox="0 0 24 24" fill="currentColor"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg></span>
+        <span><span class="name">Gemini</span><span class="sub">個人</span></span>
+      </a>
+      <a class="card" href="https://x.com/home" target="_blank">
+        <span class="ico" aria-hidden="true"><svg role="img" viewBox="0 0 24 24" fill="currentColor"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg></span>
+        <span><span class="name">X</span><span class="sub">タイムライン</span></span>
+      </a>
+      <a class="card" href="https://www.youtube.com/" target="_blank">
+        <span class="ico" aria-hidden="true"><svg role="img" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></span>
+        <span><span class="name">YouTube</span><span class="sub">個人アカウント</span></span>
+      </a>
+      <a class="card" href="https://mail.google.com/mail/u/0/" target="_blank">
+        <span class="ico" aria-hidden="true"><svg role="img" viewBox="0 0 24 24" fill="currentColor"><path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/></svg></span>
+        <span><span class="name">Gmail</span><span class="sub">個人</span></span>
+      </a>
+      <a class="card" href="https://www.amazon.co.jp/" target="_blank">
+        <span class="ico" aria-hidden="true"><svg role="img" viewBox="0 0 24 24" fill="currentColor"><path d="M.045 18.02c.072-.116.187-.124.348-.022 3.636 2.11 7.594 3.166 11.87 3.166 2.852 0 5.668-.533 8.447-1.595l.315-.14c.138-.06.234-.1.293-.13.226-.088.39-.046.525.13.12.174.09.336-.12.48-.256.19-.6.41-1.006.654-1.244.743-2.64 1.316-4.185 1.726a17.617 17.617 0 01-10.951-.577 17.88 17.88 0 01-5.43-3.35c-.1-.074-.151-.15-.151-.22 0-.047.021-.09.051-.13zm6.565-6.218c0-1.005.247-1.863.743-2.577.495-.71 1.17-1.25 2.04-1.615.796-.335 1.756-.575 2.912-.72.39-.046 1.033-.103 1.92-.174v-.37c0-.93-.105-1.558-.3-1.875-.302-.43-.78-.65-1.44-.65h-.182c-.48.046-.896.196-1.246.46-.35.27-.575.63-.675 1.096-.06.3-.206.465-.435.51l-2.52-.315c-.248-.06-.372-.18-.372-.39 0-.046.007-.09.022-.15.247-1.29.855-2.25 1.82-2.88.976-.616 2.1-.975 3.39-1.05h.54c1.65 0 2.957.434 3.888 1.29.135.15.27.3.405.48.12.165.224.314.283.45.075.134.15.33.195.57.06.254.105.42.135.51.03.104.062.3.076.615.01.313.02.493.02.553v5.28c0 .376.06.72.165 1.036.105.313.21.54.315.674l.51.674c.09.136.136.256.136.36 0 .12-.06.226-.18.314-1.2 1.05-1.86 1.62-1.963 1.71-.165.135-.375.15-.63.045a6.062 6.062 0 01-.526-.496l-.31-.347a9.391 9.391 0 01-.317-.42l-.3-.435c-.81.886-1.603 1.44-2.4 1.665-.494.15-1.093.227-1.83.227-1.11 0-2.04-.343-2.76-1.034-.72-.69-1.08-1.665-1.08-2.94l-.05-.076zm3.753-.438c0 .566.14 1.02.425 1.364.285.34.675.512 1.155.512.045 0 .106-.007.195-.02.09-.016.134-.023.166-.023.614-.16 1.08-.553 1.424-1.178.165-.28.285-.58.36-.91.09-.32.12-.59.135-.8.015-.195.015-.54.015-1.005v-.54c-.84 0-1.484.06-1.92.18-1.275.36-1.92 1.17-1.92 2.43l-.035-.02zm9.162 7.027c.03-.06.075-.11.132-.17.362-.243.714-.41 1.05-.5a8.094 8.094 0 011.612-.24c.14-.012.28 0 .41.03.65.06 1.05.168 1.172.33.063.09.099.228.099.39v.15c0 .51-.149 1.11-.424 1.8-.278.69-.664 1.248-1.156 1.68-.073.06-.14.09-.197.09-.03 0-.06 0-.09-.012-.09-.044-.107-.12-.064-.24.54-1.26.806-2.143.806-2.64 0-.15-.03-.27-.087-.344-.145-.166-.55-.257-1.224-.257-.243 0-.533.016-.87.046-.363.045-.7.09-1 .135-.09 0-.148-.014-.18-.044-.03-.03-.036-.047-.02-.077 0-.017.006-.03.02-.063v-.06z"/></svg></span>
+        <span><span class="name">Amazon</span><span class="sub">買い物</span></span>
+      </a>
+    </div>
+
+    <footer>
+      このタブは Personal コンテナのまま常時ピン留めしておく。<br>
+      リンクは <kbd>クリック</kbd> で新しいタブに開く。開いた先が紫（Personal）か毎回確認する。
+    </footer>
+  </div>
+</body>
+</html>
